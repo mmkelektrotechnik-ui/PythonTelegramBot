@@ -18,22 +18,22 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 Willkommen! Ich bin dein digitaler Elektro-Assistent.
 
 **📋 Projekt-Management:**
-/newproject - Neues Projekt erstellen
-/projects - Alle Projekte anzeigen
+/neusprojekt - Neues Projekt erstellen
+/projekte - Alle Projekte anzeigen
 /log - Arbeit protokollieren (Text)
-/stats - Statistiken anzeigen
+/statistiken - Statistiken anzeigen
 
 **🧰 Materialien & Kosten:**
-/catalog - Elektro-Material-Katalog
+/katalog - Elektro-Material-Katalog
 /material - Material hinzufügen
-/costs - Kostenanalyse
+/kosten - Kostenanalyse
 /budget - Budget für Projekt
 
 **📅 Planung & Team:**
-/timeline - Projekt-Zeitplan
+/zeitplan - Projekt-Zeitplan
 /team - Team-Verwaltung
-/vacations - Urlaub/Abwesenheit
-/report - Projektbericht
+/urlaub - Urlaub/Abwesenheit
+/bericht - Projektbericht
 
 **💡 Tipp: Schreib einfach eine Sprachnachricht!**
 """
@@ -45,8 +45,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 📖 **HILFE - Commands Erklärt:**
 
 **Projekte verwalten:**
-/newproject - Neues Projekt
-/projects - Alle Projekte
+/neusprojekt - Neues Projekt
+/projekte - Alle Projekte
 /editproject - Bearbeiten
 
 **Arbeiten dokumentieren:**
@@ -54,19 +54,19 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 🎤 Sprachnachricht - Auto-Erkennung
 
 **Materialien & Elektro:**
-/catalog - Elektro-Material-Katalog
+/katalog - Elektro-Material-Katalog
 /material - Material zuordnen
-/materials [Nr] - Projekt-Materialien
+/materialien [Nr] - Projekt-Materialien
 
 **Kosten & Budget:**
-/costs - Kostenanalyse
+/kosten - Kostenanalyse
 /budget - Budget-Planung
-/report - Detailbericht
+/bericht - Detailbericht
 
 **Planung & Team:**
-/timeline - Projekt-Zeitplan
+/zeitplan - Projekt-Zeitplan
 /team - Team-Verwaltung
-/vacations - Urlaub-Management
+/urlaub - Urlaub-Management
 """
     await update.message.reply_text(text)
 
@@ -121,7 +121,7 @@ async def catalog_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text += f"  ... und {len(items)-2} weitere\n"
         text += "\n"
     
-    text += "\n💡 Tipp: /material um ein Material zuordnen"
+    text += "\n💡 Tipp: /material um Material zuordnen"
     await update.message.reply_text(text)
 
 async def material_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -183,7 +183,7 @@ async def timeline_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text += f"  ℹ️ Keine Events geplant\n"
         text += "\n"
     
-    text += "💡 Tipp: /schedule um Events hinzuzufügen"
+    text += "💡 Tipp: /neuertermin um Events hinzuzufügen"
     await update.message.reply_text(text)
 
 async def team_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -192,7 +192,7 @@ async def team_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if not team:
         text = "👥 **TEAM-VERWALTUNG**\n\nKein Team vorhanden.\n"
-        text += "Beispiel zum Hinzufügen: /addteam Max Müller"
+        text += "Beispiel zum Hinzufügen: /teamhinzu Max Müller"
     else:
         text = "👥 **TEAM-MITGLIEDER:**\n\n"
         for tid, member in team.items():
@@ -208,7 +208,7 @@ async def vacations_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if not urlaub:
         text = "🏖️ **URLAUB/ABWESENHEIT**\n\nKein Urlaub eingetragen.\n"
-        text += "Beispiel: /addvacation 1 01.12.2025 10.12.2025"
+        text += "Beispiel: /urlaubhinzu 1 01.12.2025 10.12.2025"
     else:
         text = "🏖️ **URLAUB/ABWESENHEIT:**\n\n"
         for u in urlaub:

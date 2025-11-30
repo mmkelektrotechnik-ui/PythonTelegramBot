@@ -22,18 +22,18 @@ def main():
 
     # Command Handlers
     application.add_handler(CommandHandler('start', start))
-    application.add_handler(CommandHandler('help', help_command))
-    application.add_handler(CommandHandler('newproject', newproject))
-    application.add_handler(CommandHandler('projects', projects_command))
-    application.add_handler(CommandHandler('stats', stats_command))
-    application.add_handler(CommandHandler('catalog', catalog_command))
+    application.add_handler(CommandHandler('hilfe', help_command))
+    application.add_handler(CommandHandler('neusprojekt', newproject))
+    application.add_handler(CommandHandler('projekte', projects_command))
+    application.add_handler(CommandHandler('statistiken', stats_command))
+    application.add_handler(CommandHandler('katalog', catalog_command))
     application.add_handler(CommandHandler('material', material_command))
-    application.add_handler(CommandHandler('costs', costs_command))
+    application.add_handler(CommandHandler('kosten', costs_command))
     application.add_handler(CommandHandler('budget', budget_command))
-    application.add_handler(CommandHandler('timeline', timeline_command))
+    application.add_handler(CommandHandler('zeitplan', timeline_command))
     application.add_handler(CommandHandler('team', team_command))
-    application.add_handler(CommandHandler('vacations', vacations_command))
-    application.add_handler(CommandHandler('report', report_command))
+    application.add_handler(CommandHandler('urlaub', vacations_command))
+    application.add_handler(CommandHandler('bericht', report_command))
     
     # Message Handlers
     application.add_handler(MessageHandler(filters.VOICE, handle_voice))
