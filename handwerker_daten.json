@@ -1,5 +1,17 @@
 {
-  "projekte": {},
+  "projekte": {
+    "1": {
+      "name": "so neue neues Projekt einsetzen der Bauherr ist He",
+      "beschreibung": "so neue neues Projekt einsetzen der Bauherr ist Herr Ali Safari der wohnt privat in Hürth mindenstraße 34 seine E-Mail-Adresse ist Ali at safari.de seine Handynummer ist 01551 161161 1612 und der hat ein Haus also unser Projekt ist ein Haus zwei Häuser Entschuldigung ein Haus 2 Etagen insgesamt 200 Quadratmeter Wohnfläche wir haben vier Schlafzimmer ein großes Wohnzimmer eine Küche eine Gästezimmer für Badezimmer und dann müssen wir nur Installation durchführen",
+      "kunde": "herr ali safari der wohnt privat in hürth mindenstraße 34 seine e-mail-adresse ist ali at safari",
+      "erstellt": "30.11.2025 13:14",
+      "stunden": 0,
+      "kosten": 0,
+      "status": "aktiv",
+      "budget": 0,
+      "timeline": []
+    }
+  },
   "materialien": {},
   "kosten": {},
   "arbeitsprotokoll": [

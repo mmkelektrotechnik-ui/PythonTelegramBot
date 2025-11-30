@@ -82,13 +82,19 @@ class HandwerkerStorage:
             json.dump(self.data, f, indent=2, ensure_ascii=False)
     
     # PROJEKTE
-    def add_projekt(self, name: str, beschreibung: str = "", kunde: str = ""):
+    def add_projekt(self, name: str, beschreibung: str = "", kunde: str = "", 
+                    email: str = "", telefon: str = "", adresse: str = "", 
+                    groesse: str = ""):
         """Neues Projekt erstellen"""
         projekt_id = len(self.data["projekte"]) + 1
         self.data["projekte"][str(projekt_id)] = {
             "name": name,
             "beschreibung": beschreibung,
             "kunde": kunde,
+            "email": email,
+            "telefon": telefon,
+            "adresse": adresse,
+            "groesse": groesse,
             "erstellt": datetime.now().strftime("%d.%m.%Y %H:%M"),
             "stunden": 0,
             "kosten": 0,

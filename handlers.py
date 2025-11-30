@@ -421,22 +421,48 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             
             # Prüfe ob es um ein "neues Projekt" geht
             if any(x in lower_text for x in ['neues projekt', 'neue projekt', 'projekt erstellen']):
-                # Extrahiere Kunde/Bauherr aus der Nachricht
+                # Extrahiere alle Informationen
                 kunde_match = re.search(r'(?:bauherr|kunde)\s+(?:ist\s+)?([^,\.]+)', lower_text)
                 kunde = kunde_match.group(1).strip() if kunde_match else "Nicht angegeben"
                 
+                # Email extrahieren
+                email_match = re.search(r'(?:e-?mail|mail)\s*(?:adresse|ist)?\s*([^\s]+@[^\s]+|[^\s]+\s+at\s+[^\s]+)', lower_text)
+                email = email_match.group(1).replace(' at ', '@') if email_match else ""
+                
+                # Telefon extrahieren
+                telefon_match = re.search(r'(?:telefon|handy|nummer)\s*(?:ist)?\s*([0-9\s\-\+/]+)', lower_text)
+                telefon = telefon_match.group(1).strip() if telefon_match else ""
+                
+                # Adresse extrahieren
+                adresse_match = re.search(r'(?:wohnt|adresse|straße)\s*(?:privat\s+)?(?:in\s+)?([^,\.]+(?:straße|str)[^,\.]*)', lower_text)
+                adresse = adresse_match.group(1).strip() if adresse_match else ""
+                
+                # Größe/Quadratmeter extrahieren
+                groesse_match = re.search(r'(\d+)\s*(?:quadrat)?meter', lower_text)
+                groesse = groesse_match.group(0) if groesse_match else ""
+                
                 pid = storage.add_projekt(
-                    name=recognized_text[:50],  # Erste 50 Zeichen als Projektname
+                    name=recognized_text[:50],
                     kunde=kunde,
+                    email=email,
+                    telefon=telefon,
+                    adresse=adresse,
+                    groesse=groesse,
                     beschreibung=recognized_text
                 )
                 
-                await update.message.reply_text(
-                    f"✅ Neues Projekt erstellt!\n"
-                    f"Projekt #{pid}\n"
-                    f"Kunde: {kunde}\n"
-                    f"Beschreibung: {recognized_text[:100]}..."
-                )
+                text_response = f"✅ Neues Projekt erstellt!\nProjekt #{pid}\nKunde: {kunde}\n"
+                if email:
+                    text_response += f"📧 Email: {email}\n"
+                if telefon:
+                    text_response += f"📞 Telefon: {telefon}\n"
+                if adresse:
+                    text_response += f"📍 Adresse: {adresse}\n"
+                if groesse:
+                    text_response += f"📐 Größe: {groesse}\n"
+                text_response += f"📝 Beschreibung: {recognized_text[:80]}..."
+                
+                await update.message.reply_text(text_response)
             
             # Prüfe ob es um Arbeitsprotokoll geht
             elif any(x in lower_text for x in ['projekt', 'stunden', 'arbeit', 'installation', 'verlegt', 'installiert']):
