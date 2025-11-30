@@ -2,6 +2,12 @@ import os
 import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from handlers import (
+    start, help_command, newproject, projects_command, stats_command,
+    catalog_command, material_command, costs_command, budget_command,
+    timeline_command, team_command, vacations_command, report_command,
+    handle_message, handle_voice
+)
 
 # Logging setup
 logging.basicConfig(level=logging.INFO)
@@ -10,42 +16,28 @@ logger = logging.getLogger(__name__)
 # Bot Token aus Environment Variables
 TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
 
-async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text('Hallo! Ich kann Sprachnachrichten verarbeiten 🎤')
-
-async def voice_message_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    try:
-        logger.info('🎤 Sprachnachricht empfangen...')
-
-        # Schritt 1: Bestätigung senden
-        await update.message.reply_text('🔊 Sprachnachricht empfangen - verarbeite...')
-
-        # Schritt 2: Hier würde echte Spracherkennung kommen
-        # FÜR TEST: Simuliere einfach die Erkennung
-        simulated_text = "heute Baustelle - 2 Personen jeweils 8 Stunden"
-
-        # Schritt 3: Ergebnis senden
-        await update.message.reply_text(f'📝 Erkannt: "{simulated_text}"')
-
-        # Schritt 4: Bestätigung
-        await update.message.reply_text('✅ Fertig verarbeitet!')
-
-    except Exception as e:
-        logger.error(f'Fehler bei Sprachnachricht: {e}')
-        await update.message.reply_text('❌ Fehler beim Verarbeiten')
-
-async def text_message_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text
-    await update.message.reply_text(f'Du sagtest: {text}')
-
 def main():
-    # Bot Application erstellen
+    """Bot Application erstellen und Handler registrieren"""
     application = Application.builder().token(TOKEN).build()
 
-    # Handler registrieren
-    application.add_handler(CommandHandler('start', start_command))
-    application.add_handler(MessageHandler(filters.VOICE, voice_message_handler))
-    application.add_handler(MessageHandler(filters.TEXT, text_message_handler))
+    # Command Handlers
+    application.add_handler(CommandHandler('start', start))
+    application.add_handler(CommandHandler('help', help_command))
+    application.add_handler(CommandHandler('newproject', newproject))
+    application.add_handler(CommandHandler('projects', projects_command))
+    application.add_handler(CommandHandler('stats', stats_command))
+    application.add_handler(CommandHandler('catalog', catalog_command))
+    application.add_handler(CommandHandler('material', material_command))
+    application.add_handler(CommandHandler('costs', costs_command))
+    application.add_handler(CommandHandler('budget', budget_command))
+    application.add_handler(CommandHandler('timeline', timeline_command))
+    application.add_handler(CommandHandler('team', team_command))
+    application.add_handler(CommandHandler('vacations', vacations_command))
+    application.add_handler(CommandHandler('report', report_command))
+    
+    # Message Handlers
+    application.add_handler(MessageHandler(filters.VOICE, handle_voice))
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     # Bot starten
     logger.info('🤖 Bot gestartet!')

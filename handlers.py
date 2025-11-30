@@ -1,9 +1,10 @@
-from telegram import Update
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 import speech_recognition as sr
 from pydub import AudioSegment
 import tempfile
 import os
+import re
 from storage import HandwerkerStorage
 
 storage = HandwerkerStorage()
@@ -12,21 +13,29 @@ storage = HandwerkerStorage()
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Start command"""
     text = """
-🛠️ **HANDWERKER-BOT v1.0** ✅
+🛠️ **HANDWERKER-BOT v2.0** ✨
 
-Willkommen! Ich bin dein digitaler Handwerker-Assistent.
+Willkommen! Ich bin dein digitaler Elektro-Assistent.
 
-**Verfügbare Commands:**
-/help - Zeige alle Commands
+**📋 Projekt-Management:**
 /newproject - Neues Projekt erstellen
 /projects - Alle Projekte anzeigen
-/log - Arbeit protokollieren (mit Text)
+/log - Arbeit protokollieren (Text)
 /stats - Statistiken anzeigen
-/material - Material hinzufügen
-/costs - Kosten berechnen
-/export - Daten exportieren
 
-💡 Tipp: Schreib einfach eine Sprachnachricht!
+**🧰 Materialien & Kosten:**
+/catalog - Elektro-Material-Katalog
+/material - Material hinzufügen
+/costs - Kostenanalyse
+/budget - Budget für Projekt
+
+**📅 Planung & Team:**
+/timeline - Projekt-Zeitplan
+/team - Team-Verwaltung
+/vacations - Urlaub/Abwesenheit
+/report - Projektbericht
+
+**💡 Tipp: Schreib einfach eine Sprachnachricht!**
 """
     await update.message.reply_text(text)
 
@@ -36,43 +45,35 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 📖 **HILFE - Commands Erklärt:**
 
 **Projekte verwalten:**
-/newproject - Neues Projekt (folge den Schritten)
-/projects - Zeige alle aktiven Projekte
-/editproject - Projekt bearbeiten
+/newproject - Neues Projekt
+/projects - Alle Projekte
+/editproject - Bearbeiten
 
 **Arbeiten dokumentieren:**
-/log - Text-basierte Arbeitseingabe
-🎤 Sprachnachricht - Automatisch erkannt!
+/log - Protokollieren
+🎤 Sprachnachricht - Auto-Erkennung
 
-**Materialien:**
-/material - Material zu Projekt hinzufügen
-/materials [Projekt-Nr] - Zeige Materialien
+**Materialien & Elektro:**
+/catalog - Elektro-Material-Katalog
+/material - Material zuordnen
+/materials [Nr] - Projekt-Materialien
 
-**Berichte:**
-/stats - Arbeitsstatistiken
-/costs [Projekt-Nr] - Kosten berechnen
-/report - Detailbericht erstellen
-/export - Als JSON exportieren
+**Kosten & Budget:**
+/costs - Kostenanalyse
+/budget - Budget-Planung
+/report - Detailbericht
 
-**Beispiele:**
-"Projekt 1: 5 Meter Kabel verlegt, 4 Stunden"
-"Neue Steckdosen installiert"
-"Material: 10x Fliesen, 50€"
+**Planung & Team:**
+/timeline - Projekt-Zeitplan
+/team - Team-Verwaltung
+/vacations - Urlaub-Management
 """
     await update.message.reply_text(text)
 
 async def newproject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Neues Projekt erstellen"""
-    user_id = update.effective_user.id
-    
-    # Speichere State für Multi-Step Dialog
     context.user_data['creating_project'] = True
-    context.user_data['user_id'] = user_id
-    
-    await update.message.reply_text(
-        "📝 **Neues Projekt erstellen**\n\n"
-        "Wie heißt das Projekt?"
-    )
+    await update.message.reply_text("📝 **Neues Projekt erstellen**\n\nWie heißt das Projekt?")
 
 async def projects_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Zeige alle Projekte"""
@@ -86,7 +87,7 @@ async def projects_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for pid, p in projekte.items():
         text += f"#{pid} - {p['name']}\n"
         text += f"   Kunde: {p.get('kunde', 'Keine Angabe')}\n"
-        text += f"   Stunden: {p['stunden']}h | Kosten: {p['kosten']}€\n"
+        text += f"   ⏱️ {p['stunden']}h | 💰 {p['kosten']}€\n"
         text += f"   Status: {p['status']}\n\n"
     
     await update.message.reply_text(text)
@@ -99,7 +100,153 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text += f"🏗️ Anzahl Projekte: {stats['anzahl_projekte']}\n"
     text += f"⏱️ Gesamtstunden: {stats['total_stunden']}h\n"
     text += f"💰 Gesamtkosten: {stats['total_kosten']}€\n"
-    text += f"💼 Durchschnitt pro Projekt: {stats['durchschnitt_pro_projekt']:.2f}€\n"
+    text += f"💼 Durchschnitt/Projekt: {stats['durchschnitt_pro_projekt']:.2f}€\n"
+    text += f"👥 Team-Mitglieder: {stats['team_members']}\n"
+    
+    await update.message.reply_text(text)
+
+async def catalog_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Zeige Elektro-Material-Katalog"""
+    materials = storage.get_electrical_materials()
+    
+    text = "🔌 **ELEKTRO-MATERIAL-KATALOG**\n\n"
+    
+    for kategorie, items in materials.items():
+        text += f"📦 **{kategorie}:**\n"
+        for item in items[:2]:  # Zeige erste 2 pro Kategorie
+            text += f"  • {item['name']}\n"
+            text += f"    Hersteller: {item['hersteller']}\n"
+            text += f"    Preis: {item['preis']}€ pro {item['einheit']}\n"
+        if len(items) > 2:
+            text += f"  ... und {len(items)-2} weitere\n"
+        text += "\n"
+    
+    text += "\n💡 Tipp: /material um ein Material zuordnen"
+    await update.message.reply_text(text)
+
+async def material_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Material hinzufügen"""
+    context.user_data['adding_material'] = True
+    context.user_data['material_step'] = 'projekt'
+    
+    text = "🛠️ **Material hinzufügen**\n\n"
+    text += "In welchem Projekt? (Projekt-Nr eingeben)"
+    
+    await update.message.reply_text(text)
+
+async def costs_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Kostenanalyse"""
+    projekte = storage.get_projekte()
+    
+    if not projekte:
+        await update.message.reply_text("❌ Keine Projekte vorhanden.")
+        return
+    
+    text = "💰 **KOSTENANALYSE:**\n\n"
+    
+    for pid, p in projekte.items():
+        text += f"#{pid} - {p['name']}\n"
+        text += f"  Arbeitskosten: {p['stunden']}h × 50€ = {p['stunden']*50}€\n"
+        text += f"  Materialkosten: {p['kosten']-p['stunden']*50}€\n"
+        text += f"  **Gesamt: {p['kosten']}€**\n\n"
+    
+    await update.message.reply_text(text)
+
+async def budget_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Budget-Management"""
+    context.user_data['setting_budget'] = True
+    context.user_data['budget_step'] = 'projekt'
+    
+    text = "💼 **Budget setzen**\n\n"
+    text += "Für welches Projekt? (Projekt-Nr eingeben)"
+    
+    await update.message.reply_text(text)
+
+async def timeline_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Projekt-Zeitplan"""
+    projekte = storage.get_projekte()
+    
+    if not projekte:
+        await update.message.reply_text("❌ Keine Projekte vorhanden.")
+        return
+    
+    text = "📅 **PROJEKT-ZEITPLÄNE:**\n\n"
+    
+    for pid, p in projekte.items():
+        timeline = p.get("timeline", [])
+        text += f"#{pid} - {p['name']}\n"
+        
+        if timeline:
+            for event in timeline:
+                text += f"  📌 {event['datum']}: {event['event']} ({event['status']})\n"
+        else:
+            text += f"  ℹ️ Keine Events geplant\n"
+        text += "\n"
+    
+    text += "💡 Tipp: /schedule um Events hinzuzufügen"
+    await update.message.reply_text(text)
+
+async def team_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Team-Verwaltung"""
+    team = storage.data["team"]
+    
+    if not team:
+        text = "👥 **TEAM-VERWALTUNG**\n\nKein Team vorhanden.\n"
+        text += "Beispiel zum Hinzufügen: /addteam Max Müller"
+    else:
+        text = "👥 **TEAM-MITGLIEDER:**\n\n"
+        for tid, member in team.items():
+            text += f"#{tid} - {member['name']}\n"
+            text += f"  Rolle: {member['rolle']}\n"
+            text += f"  Stundensatz: {member['stundensatz']}€/h\n\n"
+    
+    await update.message.reply_text(text)
+
+async def vacations_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Urlaub/Abwesenheit"""
+    urlaub = storage.get_urlaub()
+    
+    if not urlaub:
+        text = "🏖️ **URLAUB/ABWESENHEIT**\n\nKein Urlaub eingetragen.\n"
+        text += "Beispiel: /addvacation 1 01.12.2025 10.12.2025"
+    else:
+        text = "🏖️ **URLAUB/ABWESENHEIT:**\n\n"
+        for u in urlaub:
+            team_member = storage.data["team"].get(u["team_member_id"], {})
+            text += f"👤 {team_member.get('name', 'Unbekannt')}\n"
+            text += f"  {u['start']} bis {u['end']}\n"
+            text += f"  Typ: {u['typ']}\n\n"
+    
+    await update.message.reply_text(text)
+
+async def report_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Projektbericht erstellen"""
+    projekte = storage.get_projekte()
+    
+    if not projekte:
+        await update.message.reply_text("❌ Keine Projekte vorhanden.")
+        return
+    
+    text = "📋 **PROJEKTBERICHT**\n\n"
+    
+    for pid, p in projekte.items():
+        text += f"{'='*40}\n"
+        text += f"Projekt #{pid}: {p['name']}\n"
+        text += f"{'='*40}\n"
+        text += f"Kunde: {p.get('kunde', 'Keine Angabe')}\n"
+        text += f"Status: {p['status']}\n"
+        text += f"Erstellt: {p['erstellt']}\n\n"
+        
+        text += f"⏱️ ARBEITSZEIT:\n"
+        text += f"  Gesamtstunden: {p['stunden']}h\n"
+        text += f"  Stundensatz: 50€/h\n"
+        text += f"  Arbeitskosten: {p['stunden']*50}€\n\n"
+        
+        materialien = storage.get_materialien(str(pid))
+        text += f"📦 MATERIALIEN: {len(materialien)} Items\n"
+        text += f"  Materialkosten: {p['kosten']-p['stunden']*50}€\n\n"
+        
+        text += f"💰 GESAMTKOSTEN: {p['kosten']}€\n\n"
     
     await update.message.reply_text(text)
 
@@ -107,7 +254,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Verarbeite Text-Nachrichten"""
     text = update.message.text
     
-    # Wenn wir ein Projekt erstellen
+    # Projekt erstellen
     if context.user_data.get('creating_project'):
         project_name = text
         context.user_data['project_name'] = project_name
@@ -120,7 +267,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
     
-    # Wenn wir noch einen Kundennamen erwarten
     if context.user_data.get('project_step') == 'kunde':
         if text.lower() != '/skip':
             context.user_data['kunde'] = text
@@ -136,16 +282,68 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         del context.user_data['project_step']
         
         await update.message.reply_text(
-            f"✅ Projekt #{pid} erstellt!\n\n"
+            f"✅ Projekt #{pid} erstellt!\n"
             f"Name: {storage.get_projekt(str(pid))['name']}\n"
             f"Kunde: {storage.get_projekt(str(pid)).get('kunde', 'Keine Angabe')}"
         )
         return
     
+    # Material hinzufügen
+    if context.user_data.get('adding_material'):
+        if context.user_data.get('material_step') == 'projekt':
+            context.user_data['material_projekt'] = text
+            context.user_data['material_step'] = 'name'
+            await update.message.reply_text("Material-Name eingeben:")
+            return
+        
+        if context.user_data.get('material_step') == 'name':
+            context.user_data['material_name'] = text
+            context.user_data['material_step'] = 'menge'
+            await update.message.reply_text("Menge eingeben:")
+            return
+        
+        if context.user_data.get('material_step') == 'menge':
+            context.user_data['material_menge'] = float(text)
+            context.user_data['material_step'] = 'kosten'
+            await update.message.reply_text("Kosten eingeben (€):")
+            return
+        
+        if context.user_data.get('material_step') == 'kosten':
+            kosten = float(text)
+            storage.add_material(
+                context.user_data['material_projekt'],
+                context.user_data['material_name'],
+                context.user_data['material_menge'],
+                "Stk",
+                kosten
+            )
+            
+            del context.user_data['adding_material']
+            del context.user_data['material_step']
+            
+            await update.message.reply_text("✅ Material hinzugefügt!")
+            return
+    
+    # Budget setzen
+    if context.user_data.get('setting_budget'):
+        if context.user_data.get('budget_step') == 'projekt':
+            context.user_data['budget_projekt'] = text
+            context.user_data['budget_step'] = 'betrag'
+            await update.message.reply_text("Budget-Betrag eingeben (€):")
+            return
+        
+        if context.user_data.get('budget_step') == 'betrag':
+            betrag = float(text)
+            storage.set_budget(context.user_data['budget_projekt'], betrag)
+            
+            del context.user_data['setting_budget']
+            del context.user_data['budget_step']
+            
+            await update.message.reply_text(f"✅ Budget von {betrag}€ gesetzt!")
+            return
+    
     # Normales Text-Logging
     if any(x in text.lower() for x in ['projekt', 'stunden', 'arbeit', 'material']):
-        # Versuche Projekt-Nummer zu extrahieren
-        import re
         projekt_match = re.search(r'projekt\s*(\d+)', text.lower())
         stunden_match = re.search(r'(\d+(?:\.\d+)?)\s*stunde', text.lower())
         
@@ -161,8 +359,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     else:
         await update.message.reply_text(
-            "ℹ️ Ich habe deine Nachricht erhalten.\n\n"
-            "Nutze /log zum Protokollieren oder schreib einfach:\n"
+            "ℹ️ Nachricht erhalten.\n\n"
+            "Nutze /log zum Protokollieren oder:\n"
             "'Projekt 1: 5 Meter Kabel, 4 Stunden'"
         )
 
@@ -171,18 +369,15 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         await update.message.reply_text("🔄 Verarbeite Sprachnachricht...")
         
-        # Lade Sprachdatei herunter
         voice_file = await update.message.voice.get_file()
         
         with tempfile.NamedTemporaryFile(delete=False, suffix='.ogg') as ogg_file:
             await voice_file.download_to_drive(ogg_file.name)
             
-            # Konvertiere zu WAV
             audio = AudioSegment.from_ogg(ogg_file.name)
             wav_file = ogg_file.name.replace('.ogg', '.wav')
             audio.export(wav_file, format='wav')
             
-            # Spracherkennung
             recognizer = sr.Recognizer()
             with sr.AudioFile(wav_file) as source:
                 audio_data = recognizer.record(source)
@@ -190,16 +385,14 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             
             await update.message.reply_text(f"🎤 **Erkannt:** {text}")
             
-            # Verarbeite wie normale Nachricht
             context.user_data['voice_text'] = text
             update.message.text = text
             await handle_message(update, context)
             
-            # Cleanup
             os.unlink(ogg_file.name)
             os.unlink(wav_file)
             
     except sr.UnknownValueError:
-        await update.message.reply_text("❌ Konnte Sprache nicht verstehen. Versuche es nochmal!")
+        await update.message.reply_text("❌ Konnte Sprache nicht verstehen. Versuche nochmal!")
     except Exception as e:
         await update.message.reply_text(f"❌ Fehler: {str(e)[:100]}")

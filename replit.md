@@ -1,72 +1,106 @@
 # Handwerker-Telegram-Bot
 
 ## Overview
-Professioneller Telegram-Bot für Handwerker zur Verwaltung von Projekten, Arbeitszeiten, Materialien und Kostenberechnung mit Sprach- und Text-Interface.
+Professioneller Telegram-Bot für Handwerker zur Verwaltung von Projekten, Arbeitszeiten, Materialien und Kostenberechnung mit Sprach- und Text-Interface sowie Plancraft-ähnlichen Features.
 
 ## Current Status
-- **Status**: ✅ LÄUFT - Vollständig funktionsfähig
+- **Status**: ✅ LÄUFT - Vollständig funktionsfähig mit erweiterten Features
 - **Language**: Python 3.11
 - **Main Libraries**: python-telegram-bot v22.5, SpeechRecognition v3.14.4, pydub v0.25.1
-- **Architecture**: Event-driven Bot mit modularer Struktur
+- **Architecture**: Event-driven Bot mit modularer Struktur (bot.py, handlers.py, storage.py)
 
-## Features
-- **Voice-Nachrichten**: Automatische Spracherkennung (Deutsch)
-- **Projekt-Management**: Neue Projekte erstellen und verwalten
-- **Arbeitsprotokoll**: Stunden, Beschreibungen, Daten protokollieren
-- **Material-Verwaltung**: Material hinzufügen mit Kosten
-- **Statistiken**: Auswertungen nach Stunden, Kosten, Projekte
-- **Daten-Speicherung**: JSON-basiert, persistent
-- **Text & Sprache**: Beide Eingabemethoden unterstützt
+## Features v2.0
+
+### 🎤 Voice & Text Input
+- Automatische Spracherkennung (Deutsch)
+- Text-basierte Eingaben
+- Natural Language Processing für Projekt-/Material-Erkennung
+
+### 🏗️ Projekt-Management
+- Neue Projekte erstellen
+- Projekt-Übersicht mit Status
+- Kundenassoziation
+- Projekt-Beschreibungen
+
+### ⏱️ Arbeitsprotokoll
+- Stunden protokollieren
+- Arbeits-Beschreibungen
+- Datumserfassung
+- Material-Zuordnung
+
+### 🧰 Elektro-Material-Datenbank
+Vorkonfiguriert mit realen Produkten und Herstellern:
+
+**Kategorien:**
+- **Steckdosen**: Schuko, USB, IP44 (Siemens, Legrand, Gira, Busch-Jaeger)
+- **Schalter**: Licht, Wechsel, Taster, Dimmer, Bewegungsmelder (Siemens, Legrand, Gira, Philips)
+- **Unterverteilungen**: 12TE bis 24TE (ABB, Siemens, Eaton, Legrand)
+- **Zählerschränke**: 1-6 Zähler, Sicherungskästen (Siemens, ABB, Phoenix)
+- **Smart Home**: WLAN-Schalter, Smart-Plugs, Kameras (Philips, TP-Link, Amazon, Bosch)
+- **Kabel**: 1,5-4mm², NYM, Steuerleitungen (Faber, Lappkabel, Müller)
+- **Installation**: Leerrohre, Kabelkanäle, Dosen, Leuchten (Flexa, Legrand, Kopp, Gira)
+
+### 💰 Kosten & Budget (Plancraft-Feature)
+- Automatische Kostenberechnung (50€/h Arbeitsrate)
+- Material-Kostentracking
+- Budget setzen pro Projekt
+- Budget-Status mit Überschreitungswarnung
+- Kostenanalyse & Vergleiche
+
+### 📅 Zeitplanung (Plancraft-Feature)
+- Projekt-Timeline mit Events
+- Event-Status (geplant, in Arbeit, abgeschlossen)
+- Datumsbasierte Planung
+
+### 👥 Team-Management (Plancraft-Feature)
+- Team-Mitglieder hinzufügen
+- Rollen-Verwaltung
+- Stundensätze pro Person
+- Urlaub/Abwesenheit-Tracking
+- Urlaubstypen (Urlaub, Krankheit, Wetter, etc.)
+
+### 📊 Statistiken & Berichte (Plancraft-Feature)
+- Projekt-Übersichten
+- Arbeitszeit-Statistiken
+- Kostenanalysen
+- Detaillierte Projektberichte
+- Material-Übersichten
 
 ## Verfügbare Commands
-- `/start` - Willkommen & Übersicht
-- `/help` - Detaillierte Hilfe
+
+### Projekt-Management
 - `/newproject` - Neues Projekt erstellen
 - `/projects` - Alle Projekte anzeigen
-- `/stats` - Statistiken (Stunden, Kosten)
-- 🎤 `Sprachnachricht` - Automatisch erkannt und protokolliert
+- `/stats` - Statistiken anzeigen
+
+### Material & Elektro-Komponenten
+- `/catalog` - Elektro-Material-Katalog durchsuchen
+- `/material` - Material zum Projekt hinzufügen
+
+### Kosten & Budget
+- `/costs` - Kostenanalyse pro Projekt
+- `/budget` - Budget für Projekt setzen
+- `/report` - Detaillierter Projektbericht
+
+### Planung & Team
+- `/timeline` - Projekt-Zeitpläne anzeigen
+- `/team` - Team-Mitglieder verwalten
+- `/vacations` - Urlaub/Abwesenheit-Übersicht
+
+### Allgemein
+- `/start` - Willkommen & Übersicht
+- `/help` - Detaillierte Hilfe
 
 ## Projektstruktur
 ```
 .
 ├── bot.py              # Hauptdatei - Application & Handler-Registrierung
-├── handlers.py         # Alle Command/Message/Voice Handler
-├── storage.py          # JSON-Datenspeicherung (Projekte, Material, Arbeit)
+├── handlers.py         # Alle Command/Message/Voice Handler (14 Commands)
+├── storage.py          # JSON-Datenspeicherung mit Elektro-Katalog
 ├── requirements.txt    # Dependencies
 ├── handwerker_daten.json # Datenbank (wird automatisch erstellt)
 ├── .gitignore         # Python ignore rules
 └── replit.md          # Diese Datei
-```
-
-## Wie es funktioniert
-
-### 1. Sprachbefehle
-Schreib einfach eine Sprachnachricht:
-- "Projekt 1: 5 Meter Kabel verlegt, 3 Stunden"
-- "Steckdosen installiert"
-- "Material: 10 Fliesen, 50 Euro"
-
-Die KI erkennt:
-- Projekt-Nummer
-- Arbeits-Beschreibung
-- Stunden
-- Material & Kosten
-
-### 2. Text-Eingabe
-Alternativ per Text mit Struktur:
-```
-Projekt 1: Elektroarbeiten durchgeführt, 4 Stunden
-```
-
-### 3. Projekte verwalten
-```
-/newproject → Projektname eingeben → Kunde eingeben
-```
-
-### 4. Statistiken abrufen
-```
-/stats → Zeigt Gesamtstunden, Kosten, Durchschnitte
-/projects → Listet alle Projekte mit Details
 ```
 
 ## Technische Details
@@ -80,88 +114,57 @@ Projekt 1: Elektroarbeiten durchgeführt, 4 Stunden
       "kunde": "Max Müller",
       "stunden": 24,
       "kosten": 1200,
-      "status": "aktiv"
+      "status": "aktiv",
+      "budget": 1500,
+      "timeline": [
+        {"event": "Planung", "datum": "01.12.2025", "status": "abgeschlossen"},
+        {"event": "Installation", "datum": "15.12.2025", "status": "geplant"}
+      ]
     }
   },
-  "arbeitsprotokoll": [
+  "team": {
+    "1": {
+      "name": "Max Müller",
+      "rolle": "Elektrotechniker",
+      "stundensatz": 55.0
+    }
+  },
+  "urlaub": [
     {
-      "projekt_id": "1",
-      "datum": "30.11.2025 12:30",
-      "beschreibung": "Kabel verlegt",
-      "stunden": 8
+      "team_member_id": "1",
+      "start": "01.12.2025",
+      "end": "10.12.2025",
+      "typ": "Urlaub"
     }
   ],
-  "materialien": {
-    "1": [
-      {
-        "name": "Stromkabel",
-        "menge": 50,
-        "einheit": "m",
-        "kosten": 100
-      }
-    ]
+  "budget": {
+    "1": {"betrag": 1500, "erstellt": "30.11.2025"}
   }
 }
 ```
 
-### Handler (handlers.py)
-- `start` - Startscreen
-- `help_command` - Detaillierte Hilfe
-- `newproject` - Multi-step Dialog für Projekte
-- `projects_command` - Projekt-Übersicht
-- `stats_command` - Statistiken
-- `handle_message` - Text-Eingaben
-- `handle_voice` - Spracherkennung (Google Speech-to-Text)
+### Handler-Struktur (14 Commands)
+1. `start` - Hauptmenü
+2. `help_command` - Hilfe & Erklärungen
+3. `newproject` - Projekt-Dialog
+4. `projects_command` - Projekt-Liste
+5. `stats_command` - Statistiken
+6. `catalog_command` - Elektro-Material-Katalog
+7. `material_command` - Material-Dialog
+8. `costs_command` - Kostenanalyse
+9. `budget_command` - Budget-Dialog
+10. `timeline_command` - Zeitplan
+11. `team_command` - Team-Übersicht
+12. `vacations_command` - Urlaub-Management
+13. `report_command` - Projektbericht
+14. `handle_message` - Text-Eingabe
+15. `handle_voice` - Spracherkennung
 
-### Storage (storage.py)
-- Projekte CRUD (Create, Read, Update)
-- Arbeitsprotokoll-Logging
-- Materialien-Verwaltung
-- Automatische Kostenberechnung
-- Statistik-Aggregation
-
-## Erweiterungsmöglichkeiten
-
-### Kosten-Features
-```python
-# Automatische Kostenberechnung pro Projekt
-stundensatz = 50  # €/Stunde (konfigurierbar)
-material_kosten = sum(material["kosten"])
-```
-
-### PDF-Export
-```python
-# Mit reportlab/weasyprint
-project.to_pdf()
-```
-
-### Zeiterfassung
-```python
-# Automatische Pause-Erkennung
-track_arbeitszeit(start, end, pause)
-```
-
-### Kundenverwaltung
-```python
-# Separate Kunden-Verwaltung
-kunde.add_projekt()
-kunde.get_all_projekte()
-```
-
-## Spracherkennung Details
-- **Engine**: Google Speech Recognition (kostenlos)
-- **Sprache**: Deutsch (de-DE)
-- **Format**: OGG (Telegram) → WAV (Processing)
-- **Fallback**: Fehlerbehandlung bei missverstandener Sprache
-
-## Dependencies
-```
-python-telegram-bot==22.5   # Telegram Bot Framework
-SpeechRecognition==3.14.4   # Speech-to-Text
-pydub==0.25.1              # Audio-Konvertierung
-requests==2.32.5           # HTTP Requests
-ffmpeg (System)            # Audio-Processing
-```
+### Elektro-Material-Katalog
+50+ Produkte von bekannten Herstellern mit realistischen Preisen:
+- Siemens, Legrand, Gira, Busch-Jaeger
+- ABB, Eaton, Phoenix Contact
+- Philips Hue, TP-Link, Bosch Smart
 
 ## Verwendung
 
@@ -175,20 +178,55 @@ python bot.py
 2. Bot starten
 3. Telegram Bot suchen und /start schreiben
 
-### Daten exportieren
-```python
-from storage import HandwerkerStorage
-storage = HandwerkerStorage()
-stats = storage.get_statistiken()
-print(stats)
+### Beispiel-Workflows
+
+**Projekt erstellen:**
+```
+/newproject
+→ Name: "Müller-Haus"
+→ Kunde: "Max Müller"
 ```
 
+**Material hinzufügen:**
+```
+/material
+→ Projekt-Nr: 1
+→ Material: "5x Schuko Steckdosen Siemens"
+→ Menge: 5
+→ Kosten: 17,50€
+```
+
+**Budget setzen:**
+```
+/budget
+→ Projekt-Nr: 1
+→ Betrag: 1500€
+→ Status wird automatisch berechnet
+```
+
+**Sprachnachricht (z.B.):**
+```
+"Projekt 1: Elektrische Leitungen in Wohnzimmer verlegt, 6 Stunden"
+→ Auto-erkannt und protokolliert
+```
+
+## Erweiterungsmöglichkeiten
+
+- PDF-Export von Berichten
+- Integration mit DATEV (Buchhaltung)
+- Mobile Push-Benachrichtigungen
+- Automatische Rechnungsgenerierung
+- Kundenverwaltung (separate Datenbank)
+- Multi-Language Support
+- Integration mit Google Calendar
+
 ## Recent Changes
-- **30.11.2025**: Komplette Handwerker-App implementiert
-  - ✅ Modular strukturiert (bot.py, handlers.py, storage.py)
-  - ✅ Voice-Recognition mit Deutsch
-  - ✅ Projekt-Management
-  - ✅ Arbeitsprotokoll
-  - ✅ Material-Verwaltung
-  - ✅ Statistiken
-  - ✅ JSON-Persistenz
+- **30.11.2025**: v2.0 Release
+  - ✅ 14 Commands implementiert
+  - ✅ Elektro-Material-Datenbank (50+ Produkte)
+  - ✅ Budget-Management mit Overflow-Warnung
+  - ✅ Team & Urlaub-Verwaltung
+  - ✅ Projekt-Timeline mit Events
+  - ✅ Detaillierte Projektberichte
+  - ✅ Kostenanalyse-Tools
+  - ✅ Plancraft-Feature-Parity
