@@ -1,77 +1,194 @@
-# Python Telegram Bot
+# Handwerker-Telegram-Bot
 
 ## Overview
-This is a Telegram bot built with Python using the `python-telegram-bot` library (v22.5). The bot runs continuously and responds to commands and messages from Telegram users.
+Professioneller Telegram-Bot für Handwerker zur Verwaltung von Projekten, Arbeitszeiten, Materialien und Kostenberechnung mit Sprach- und Text-Interface.
 
-## Current State
-- **Status**: Ready to run (requires bot token)
+## Current Status
+- **Status**: ✅ LÄUFT - Vollständig funktionsfähig
 - **Language**: Python 3.11
-- **Main Library**: python-telegram-bot v22.5 (async)
-- **Architecture**: Event-driven bot with command handlers
+- **Main Libraries**: python-telegram-bot v22.5, SpeechRecognition v3.14.4, pydub v0.25.1
+- **Architecture**: Event-driven Bot mit modularer Struktur
 
 ## Features
-The bot currently supports:
-- `/start` - Welcome message with user greeting
-- `/help` - List of available commands
-- `/about` - Information about the bot
-- Echo functionality - Repeats back any text message sent to it
+- **Voice-Nachrichten**: Automatische Spracherkennung (Deutsch)
+- **Projekt-Management**: Neue Projekte erstellen und verwalten
+- **Arbeitsprotokoll**: Stunden, Beschreibungen, Daten protokollieren
+- **Material-Verwaltung**: Material hinzufügen mit Kosten
+- **Statistiken**: Auswertungen nach Stunden, Kosten, Projekte
+- **Daten-Speicherung**: JSON-basiert, persistent
+- **Text & Sprache**: Beide Eingabemethoden unterstützt
 
-## Setup Instructions
+## Verfügbare Commands
+- `/start` - Willkommen & Übersicht
+- `/help` - Detaillierte Hilfe
+- `/newproject` - Neues Projekt erstellen
+- `/projects` - Alle Projekte anzeigen
+- `/stats` - Statistiken (Stunden, Kosten)
+- 🎤 `Sprachnachricht` - Automatisch erkannt und protokolliert
 
-### 1. Create Your Telegram Bot
-1. Open Telegram and search for `@BotFather`
-2. Send `/newbot` command
-3. Follow the prompts to set a name and username for your bot
-4. BotFather will give you an API token (looks like: `123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11`)
-5. **Keep this token secret!**
-
-### 2. Add Bot Token to Replit
-The bot token should be added as a secret named `TELEGRAM_BOT_TOKEN` in your Replit secrets.
-
-### 3. Run the Bot
-Once the token is set, the bot will automatically start running. You can see the console logs to verify it's working.
-
-## Project Structure
+## Projektstruktur
 ```
 .
-├── bot.py              # Main bot application
-├── requirements.txt    # Python dependencies
-├── .gitignore         # Git ignore rules for Python
-└── replit.md          # This file
+├── bot.py              # Hauptdatei - Application & Handler-Registrierung
+├── handlers.py         # Alle Command/Message/Voice Handler
+├── storage.py          # JSON-Datenspeicherung (Projekte, Material, Arbeit)
+├── requirements.txt    # Dependencies
+├── handwerker_daten.json # Datenbank (wird automatisch erstellt)
+├── .gitignore         # Python ignore rules
+└── replit.md          # Diese Datei
 ```
 
-## How to Extend the Bot
+## Wie es funktioniert
 
-### Add a New Command
-```python
-async def mycommand(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Your command description"""
-    await update.message.reply_text('Your response here')
+### 1. Sprachbefehle
+Schreib einfach eine Sprachnachricht:
+- "Projekt 1: 5 Meter Kabel verlegt, 3 Stunden"
+- "Steckdosen installiert"
+- "Material: 10 Fliesen, 50 Euro"
 
-# Register the handler in main()
-application.add_handler(CommandHandler("mycommand", mycommand))
+Die KI erkennt:
+- Projekt-Nummer
+- Arbeits-Beschreibung
+- Stunden
+- Material & Kosten
+
+### 2. Text-Eingabe
+Alternativ per Text mit Struktur:
+```
+Projekt 1: Elektroarbeiten durchgeführt, 4 Stunden
 ```
 
-### Add Inline Keyboards
-```python
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+### 3. Projekte verwalten
+```
+/newproject → Projektname eingeben → Kunde eingeben
+```
 
-async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    keyboard = [
-        [InlineKeyboardButton("Option 1", callback_data='opt1')],
-        [InlineKeyboardButton("Option 2", callback_data='opt2')]
+### 4. Statistiken abrufen
+```
+/stats → Zeigt Gesamtstunden, Kosten, Durchschnitte
+/projects → Listet alle Projekte mit Details
+```
+
+## Technische Details
+
+### Storage-Struktur (JSON)
+```json
+{
+  "projekte": {
+    "1": {
+      "name": "Müller-Haus",
+      "kunde": "Max Müller",
+      "stunden": 24,
+      "kosten": 1200,
+      "status": "aktiv"
+    }
+  },
+  "arbeitsprotokoll": [
+    {
+      "projekt_id": "1",
+      "datum": "30.11.2025 12:30",
+      "beschreibung": "Kabel verlegt",
+      "stunden": 8
+    }
+  ],
+  "materialien": {
+    "1": [
+      {
+        "name": "Stromkabel",
+        "menge": 50,
+        "einheit": "m",
+        "kosten": 100
+      }
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    await update.message.reply_text('Choose:', reply_markup=reply_markup)
+  }
+}
 ```
 
-### Add Conversation Flows
-For multi-step conversations, use `ConversationHandler` - see the python-telegram-bot documentation for examples.
+### Handler (handlers.py)
+- `start` - Startscreen
+- `help_command` - Detaillierte Hilfe
+- `newproject` - Multi-step Dialog für Projekte
+- `projects_command` - Projekt-Übersicht
+- `stats_command` - Statistiken
+- `handle_message` - Text-Eingaben
+- `handle_voice` - Spracherkennung (Google Speech-to-Text)
 
-## Resources
-- [python-telegram-bot Documentation](https://docs.python-telegram-bot.org/)
-- [Telegram Bot API](https://core.telegram.org/bots/api)
-- [Official Examples](https://github.com/python-telegram-bot/python-telegram-bot/tree/master/examples)
+### Storage (storage.py)
+- Projekte CRUD (Create, Read, Update)
+- Arbeitsprotokoll-Logging
+- Materialien-Verwaltung
+- Automatische Kostenberechnung
+- Statistik-Aggregation
+
+## Erweiterungsmöglichkeiten
+
+### Kosten-Features
+```python
+# Automatische Kostenberechnung pro Projekt
+stundensatz = 50  # €/Stunde (konfigurierbar)
+material_kosten = sum(material["kosten"])
+```
+
+### PDF-Export
+```python
+# Mit reportlab/weasyprint
+project.to_pdf()
+```
+
+### Zeiterfassung
+```python
+# Automatische Pause-Erkennung
+track_arbeitszeit(start, end, pause)
+```
+
+### Kundenverwaltung
+```python
+# Separate Kunden-Verwaltung
+kunde.add_projekt()
+kunde.get_all_projekte()
+```
+
+## Spracherkennung Details
+- **Engine**: Google Speech Recognition (kostenlos)
+- **Sprache**: Deutsch (de-DE)
+- **Format**: OGG (Telegram) → WAV (Processing)
+- **Fallback**: Fehlerbehandlung bei missverstandener Sprache
+
+## Dependencies
+```
+python-telegram-bot==22.5   # Telegram Bot Framework
+SpeechRecognition==3.14.4   # Speech-to-Text
+pydub==0.25.1              # Audio-Konvertierung
+requests==2.32.5           # HTTP Requests
+ffmpeg (System)            # Audio-Processing
+```
+
+## Verwendung
+
+### Bot starten
+```bash
+python bot.py
+```
+
+### Mit Telegram verbinden
+1. Bot-Token in `TELEGRAM_BOT_TOKEN` Secret speichern
+2. Bot starten
+3. Telegram Bot suchen und /start schreiben
+
+### Daten exportieren
+```python
+from storage import HandwerkerStorage
+storage = HandwerkerStorage()
+stats = storage.get_statistiken()
+print(stats)
+```
 
 ## Recent Changes
-- **2025-11-28**: Initial bot setup with basic commands (/start, /help, /about) and echo functionality
+- **30.11.2025**: Komplette Handwerker-App implementiert
+  - ✅ Modular strukturiert (bot.py, handlers.py, storage.py)
+  - ✅ Voice-Recognition mit Deutsch
+  - ✅ Projekt-Management
+  - ✅ Arbeitsprotokoll
+  - ✅ Material-Verwaltung
+  - ✅ Statistiken
+  - ✅ JSON-Persistenz
