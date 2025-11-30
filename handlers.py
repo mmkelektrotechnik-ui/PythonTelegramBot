@@ -342,13 +342,44 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"✅ Budget von {betrag}€ gesetzt!")
             return
     
+    # Wenn wir auf Stundeneingabe warten (nach Sprachnachricht ohne Stunden)
+    if context.user_data.get('pending_hours'):
+        pending = context.user_data['pending_hours']
+        try:
+            stunden = float(text.replace(',', '.'))
+            storage.log_arbeit(pending['projekt_id'], pending['description'], stunden)
+            del context.user_data['pending_hours']
+            
+            await update.message.reply_text(
+                f"✅ Arbeit protokolliert!\n"
+                f"Projekt #{pending['projekt_id']}\n"
+                f"Stunden: {stunden}h"
+            )
+        except ValueError:
+            await update.message.reply_text(
+                "❌ Bitte gib eine Zahl ein (z.B. '6' oder '6.5')"
+            )
+        return
+    
     # Normales Text-Logging
     if any(x in text.lower() for x in ['projekt', 'stunden', 'arbeit', 'material']):
         projekt_match = re.search(r'projekt\s*(\d+)', text.lower())
-        stunden_match = re.search(r'(\d+(?:\.\d+)?)\s*stunde', text.lower())
+        stunden_match = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:stunde|std|h)', text.lower())
         
         projekt_id = projekt_match.group(1) if projekt_match else "1"
-        stunden = float(stunden_match.group(1)) if stunden_match else 8
+        
+        if stunden_match:
+            stunden = float(stunden_match.group(1).replace(',', '.'))
+        else:
+            await update.message.reply_text(
+                f"⏱️ Wie viele Stunden? (z.B. '6' oder '6.5')"
+            )
+            context.user_data['pending_hours'] = {
+                'projekt_id': projekt_id,
+                'description': text,
+                'waiting_for_hours': True
+            }
+            return
         
         storage.log_arbeit(projekt_id, text, stunden)
         await update.message.reply_text(
@@ -360,8 +391,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text(
             "ℹ️ Nachricht erhalten.\n\n"
-            "Nutze /log zum Protokollieren oder:\n"
-            "'Projekt 1: 5 Meter Kabel, 4 Stunden'"
+            "Format: 'Projekt 1: 5 Meter Kabel, 4 Stunden' oder\n"
+            "'Neues Projekt für Ali Safari'"
         )
 
 async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -385,24 +416,61 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             
             await update.message.reply_text(f"🎤 **Erkannt:** {recognized_text}")
             
-            # Verarbeite erkannte Sprache direkt
-            if any(x in recognized_text.lower() for x in ['projekt', 'stunden', 'arbeit', 'material']):
-                projekt_match = re.search(r'projekt\s*(\d+)', recognized_text.lower())
-                stunden_match = re.search(r'(\d+(?:\.\d+)?)\s*stunde', recognized_text.lower())
+            # Verarbeite erkannte Sprache
+            lower_text = recognized_text.lower()
+            
+            # Prüfe ob es um ein "neues Projekt" geht
+            if any(x in lower_text for x in ['neues projekt', 'neue projekt', 'projekt erstellen']):
+                # Extrahiere Kunde/Bauherr aus der Nachricht
+                kunde_match = re.search(r'(?:bauherr|kunde)\s+(?:ist\s+)?([^,\.]+)', lower_text)
+                kunde = kunde_match.group(1).strip() if kunde_match else "Nicht angegeben"
+                
+                pid = storage.add_projekt(
+                    name=recognized_text[:50],  # Erste 50 Zeichen als Projektname
+                    kunde=kunde,
+                    beschreibung=recognized_text
+                )
+                
+                await update.message.reply_text(
+                    f"✅ Neues Projekt erstellt!\n"
+                    f"Projekt #{pid}\n"
+                    f"Kunde: {kunde}\n"
+                    f"Beschreibung: {recognized_text[:100]}..."
+                )
+            
+            # Prüfe ob es um Arbeitsprotokoll geht
+            elif any(x in lower_text for x in ['projekt', 'stunden', 'arbeit', 'installation', 'verlegt', 'installiert']):
+                projekt_match = re.search(r'(?:projekt\s*)?(\d+)', lower_text)
+                stunden_match = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:stunde|std|h)', lower_text)
                 
                 projekt_id = projekt_match.group(1) if projekt_match else "1"
-                stunden = float(stunden_match.group(1)) if stunden_match else 8
+                stunden = float(stunden_match.group(1).replace(',', '.')) if stunden_match else None
                 
-                storage.log_arbeit(projekt_id, recognized_text, stunden)
-                await update.message.reply_text(
-                    f"✅ Arbeit protokolliert!\n"
-                    f"Projekt #{projekt_id}\n"
-                    f"Stunden: {stunden}h"
-                )
+                # Wenn keine Stunden erkannt, frag nach
+                if stunden is None:
+                    context.user_data['pending_hours'] = {
+                        'projekt_id': projekt_id,
+                        'description': recognized_text,
+                        'waiting_for_hours': True
+                    }
+                    await update.message.reply_text(
+                        f"📝 Arbeit erkannt für Projekt #{projekt_id}:\n"
+                        f"'{recognized_text[:80]}...'\n\n"
+                        f"⏱️ Wie viele Stunden? (z.B. '6' oder '6.5')"
+                    )
+                else:
+                    storage.log_arbeit(projekt_id, recognized_text, stunden)
+                    await update.message.reply_text(
+                        f"✅ Arbeit protokolliert!\n"
+                        f"Projekt #{projekt_id}\n"
+                        f"Stunden: {stunden}h\n"
+                        f"Beschreibung: {recognized_text[:100]}..."
+                    )
             else:
                 await update.message.reply_text(
                     "ℹ️ Sprachnachricht erhalten.\n\n"
-                    "Format: 'Projekt 1: 5 Meter Kabel, 4 Stunden'"
+                    "Format: 'Neues Projekt: Ali Safari...' oder\n"
+                    "'Projekt 1: Installation durchgeführt, 6 Stunden'"
                 )
             
             os.unlink(ogg_file.name)
