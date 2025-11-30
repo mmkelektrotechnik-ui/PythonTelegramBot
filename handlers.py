@@ -381,13 +381,29 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
             recognizer = sr.Recognizer()
             with sr.AudioFile(wav_file) as source:
                 audio_data = recognizer.record(source)
-                text = recognizer.recognize_google(audio_data, language='de-DE')
+                recognized_text = recognizer.recognize_google(audio_data, language='de-DE')
             
-            await update.message.reply_text(f"🎤 **Erkannt:** {text}")
+            await update.message.reply_text(f"🎤 **Erkannt:** {recognized_text}")
             
-            context.user_data['voice_text'] = text
-            update.message.text = text
-            await handle_message(update, context)
+            # Verarbeite erkannte Sprache direkt
+            if any(x in recognized_text.lower() for x in ['projekt', 'stunden', 'arbeit', 'material']):
+                projekt_match = re.search(r'projekt\s*(\d+)', recognized_text.lower())
+                stunden_match = re.search(r'(\d+(?:\.\d+)?)\s*stunde', recognized_text.lower())
+                
+                projekt_id = projekt_match.group(1) if projekt_match else "1"
+                stunden = float(stunden_match.group(1)) if stunden_match else 8
+                
+                storage.log_arbeit(projekt_id, recognized_text, stunden)
+                await update.message.reply_text(
+                    f"✅ Arbeit protokolliert!\n"
+                    f"Projekt #{projekt_id}\n"
+                    f"Stunden: {stunden}h"
+                )
+            else:
+                await update.message.reply_text(
+                    "ℹ️ Sprachnachricht erhalten.\n\n"
+                    "Format: 'Projekt 1: 5 Meter Kabel, 4 Stunden'"
+                )
             
             os.unlink(ogg_file.name)
             os.unlink(wav_file)
